@@ -4,14 +4,16 @@ djangorestframework==3.15.1
 djangorestframework-simplejwt==5.3.1
 django-cors-headers==4.3.1
 
-# Database
-psycopg2-binary>=2.9.11
-dj-database-url==2.2.0
-whitenoise==6.7.0
+# Database (PostgreSQL is used only when DATABASE_URL is set)
+psycopg2-binary>=2.9.10
+dj-database-url>=2.2.0
+whitenoise>=6.7.0
 
-# Audio processing
-numpy>=2.3.5
-scipy>=1.16.3
+# Audio processing + GPC model
+# Minimum versions (not pinned) so pip finds wheels for new Python versions
+numpy>=2.2.5
+scipy>=1.15.3
+scikit-learn>=1.6.1
 
 # Utilities
 python-decouple==3.8

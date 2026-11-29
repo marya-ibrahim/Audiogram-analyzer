@@ -80,6 +80,12 @@ export default function AudiogramChart({
   rightBoneThresholds = null,
   apiData             = null,
   width               = 340,
+  // Frequencies with "no response" (patient did not hear the loudest level the phone can play).
+  // Drawn as a downward arrow under the marker, the standard audiogram notation.
+  leftNoResponse      = [],
+  rightNoResponse     = [],
+  leftBoneNoResponse  = [],
+  rightBoneNoResponse = [],
 }) {
   // Use fixed internal dimensions for consistent rendering
   const W      = 340;
@@ -112,6 +118,18 @@ export default function AudiogramChart({
   const hasRight     = Object.keys(right).length > 0;
   const hasLeftBone  = Object.keys(leftBone).length > 0;
   const hasRightBone = Object.keys(rightBone).length > 0;
+
+  const noRespArrows = (thresholds, freqs, color, key) =>
+    FREQUENCIES.map((f, i) =>
+      thresholds[f] != null && (freqs || []).map(Number).includes(f) ? (
+        <G key={`${key}-${f}`}>
+          <Line x1={xPos(i)} y1={yPos(thresholds[f]) + 8} x2={xPos(i)} y2={yPos(thresholds[f]) + 20}
+            stroke={color} strokeWidth={2} />
+          <Path d={`M${xPos(i) - 4},${yPos(thresholds[f]) + 15} L${xPos(i)},${yPos(thresholds[f]) + 21} L${xPos(i) + 4},${yPos(thresholds[f]) + 15}`}
+            stroke={color} strokeWidth={2} fill="none" />
+        </G>
+      ) : null
+    );
 
   const buildPath = (thresholds) => {
     const points = FREQUENCIES
@@ -275,6 +293,12 @@ export default function AudiogramChart({
             )}
           </>
         )}
+
+        {/* No-response arrows */}
+        {hasLeft      && noRespArrows(left,      leftNoResponse,      COLORS.leftEar,  'nl')}
+        {hasRight     && noRespArrows(right,     rightNoResponse,     COLORS.rightEar, 'nr')}
+        {hasLeftBone  && noRespArrows(leftBone,  leftBoneNoResponse,  COLORS.leftEar,  'nlb')}
+        {hasRightBone && noRespArrows(rightBone, rightBoneNoResponse, COLORS.rightEar, 'nrb')}
 
         {/* Axes */}
         <Line

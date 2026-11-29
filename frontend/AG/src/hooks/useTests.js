@@ -36,9 +36,12 @@ try {
 const sessionToTest = (s) => {
   // Backend returns results as dict {freq: threshold} OR array of objects
   let results = {};
+  // Frequencies where the patient did not hear even the loudest level the phone can play
+  let noResponse = Array.isArray(s.no_response) ? s.no_response.map(f => parseInt(f)) : [];
   if (Array.isArray(s.results)) {
     s.results.forEach(r => {
       if (r.is_completed) results[parseInt(r.frequency)] = r.threshold_db;
+      if (r.is_completed && r.no_response) noResponse.push(parseInt(r.frequency));
     });
   } else if (s.results && typeof s.results === 'object') {
     // Dict format: {"250": 50.0, ...} — convert keys to integers
@@ -54,6 +57,7 @@ const sessionToTest = (s) => {
     session_type:  s.session_type,
     strategy_type: s.strategy_type || 'traditional',
     results,
+    no_response:   noResponse,
     avg_threshold: s.avg_threshold ?? s.classification?.pta ?? 0,
     hearing_level: s.hearing_level ?? s.classification?.classification ?? '',
     from_backend:  true,
@@ -72,8 +76,13 @@ export const useTests = () => {
       // Fetch from backend (source of truth)
       const sessions = await TestService.getMyHistory();
       const mapped = sessions.map(sessionToTest);
-      setTests(mapped);
-      saveLocal(mapped); // cache locally — this overwrites old bone sessions
+      // Keep tests that were saved only on this phone (offline, never reached the server);
+      // replacing the cache with the server list would otherwise delete them.
+      const localOnly = getLocal().filter(t => !t.from_backend);
+      const merged = [...mapped, ...localOnly]
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+      setTests(merged);
+      saveLocal(merged); // cache locally — this overwrites old bone sessions
     } catch (err) {
       // Fallback to localStorage — filter out bone sessions without air pair
       console.warn('[useTests] backend failed, using local:', err.message);

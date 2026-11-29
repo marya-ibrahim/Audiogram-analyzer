@@ -177,6 +177,8 @@ export default function HistoryScreen({ navigation, route }) {
               const rightAir  = test.ear === 'right' ? airThresholds  : {};
               const leftBone  = test.ear === 'left'  ? boneThresholds : {};
               const rightBone = test.ear === 'right' ? boneThresholds : {};
+              const airNR  = test.session_type === 'air' ? (test.no_response || []) : [];
+              const boneNR = boneMatch ? (boneMatch.no_response || []) : (isBone ? (test.no_response || []) : []);
 
               return (
                 <View key={test.id} style={[styles.card, { backgroundColor: colors.bgCard, borderColor: colors.border }]}>
@@ -245,6 +247,10 @@ export default function HistoryScreen({ navigation, route }) {
                       <AudiogramChart
                         leftThresholds={leftAir} rightThresholds={rightAir}
                         leftBoneThresholds={leftBone} rightBoneThresholds={rightBone}
+                        leftNoResponse={test.ear === 'left' ? airNR : []}
+                        rightNoResponse={test.ear === 'right' ? airNR : []}
+                        leftBoneNoResponse={test.ear === 'left' ? boneNR : []}
+                        rightBoneNoResponse={test.ear === 'right' ? boneNR : []}
                         width={width - 4}
                       />
 
@@ -258,7 +264,9 @@ export default function HistoryScreen({ navigation, route }) {
                               <View key={f} style={styles.freqRow}>
                                 <Text style={[styles.freqLabel, { color: colors.textMuted }]}>{FREQ_LABELS[i]} Hz</Text>
                                 <Text style={[styles.freqValue, { color: earColor }]}>
-                                  {airThresholds[f] != null ? `${airThresholds[f]} dB` : '—'}
+                                  {airThresholds[f] == null ? '—'
+                                    : airNR.includes(f) ? `≥${airThresholds[f]} dB (${t.noResponse})`
+                                    : `${airThresholds[f]} dB`}
                                 </Text>
                               </View>
                             ))}
@@ -276,7 +284,9 @@ export default function HistoryScreen({ navigation, route }) {
                               <View key={f} style={styles.freqRow}>
                                 <Text style={[styles.freqLabel, { color: colors.textMuted }]}>{FREQ_LABELS[i]} Hz</Text>
                                 <Text style={[styles.freqValue, { color: colors.secondary }]}>
-                                  {boneThresholds[f] != null ? `${boneThresholds[f]} dB` : '—'}
+                                  {boneThresholds[f] == null ? '—'
+                                    : boneNR.includes(f) ? `≥${boneThresholds[f]} dB (${t.noResponse})`
+                                    : `${boneThresholds[f]} dB`}
                                 </Text>
                               </View>
                             ))}

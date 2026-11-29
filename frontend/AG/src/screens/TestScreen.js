@@ -173,6 +173,9 @@ export default function TestScreen({ navigation, route }) {
   const [currentDB,   setCurrentDB]   = useState(60);
   const [thresholds,  setThresholds]  = useState({});
   const [diagnosis,   setDiagnosis]   = useState(null);
+  // Frequencies the backend marked "no response" (GPC mode): { [freq]: true }
+  const [noResp,      setNoResp]      = useState({});
+  const noRespRef   = useRef({});
   const [boneNeeded,  setBoneNeeded]  = useState(false);
 
   // Session ref — used by both traditional and GPC
@@ -268,6 +271,10 @@ export default function TestScreen({ navigation, route }) {
           const newT      = { ...threshRef.current, [freq]: threshold };
           threshRef.current = newT;
           setThresholds(newT);
+          const newNR = { ...noRespRef.current };
+          if (result.no_response) newNR[freq] = true; else delete newNR[freq];
+          noRespRef.current = newNR;
+          setNoResp(newNR);
 
           const next = idxRef.current + 1;
           if (next < FREQS.length) {
@@ -367,7 +374,8 @@ export default function TestScreen({ navigation, route }) {
       const existing = (() => { try { return JSON.parse(localStore.getItem('audiogram_tests') || '[]'); } catch { return []; } })();
       existing.unshift({
         id: sessionId, date: new Date().toISOString(),
-        ear, session_type: sessionType, results: finalThresholds,
+        ear, session_type: sessionType, strategy_type: backendAlgorithm, results: finalThresholds,
+        no_response: Object.keys(noRespRef.current).map(Number),
         avg_threshold: result.pta ?? avg, hearing_level: result.classification ?? zone.label,
         from_backend: true,
       });
@@ -378,7 +386,8 @@ export default function TestScreen({ navigation, route }) {
       const existing = (() => { try { return JSON.parse(localStore.getItem('audiogram_tests') || '[]'); } catch { return []; } })();
       existing.unshift({
         id: Date.now(), date: new Date().toISOString(),
-        ear, session_type: sessionType, results: finalThresholds,
+        ear, session_type: sessionType, strategy_type: backendAlgorithm, results: finalThresholds,
+        no_response: Object.keys(noRespRef.current).map(Number),
         avg_threshold: avg, hearing_level: zone.label, from_backend: false,
       });
       localStore.setItem('audiogram_tests', JSON.stringify(existing));
@@ -508,6 +517,12 @@ export default function TestScreen({ navigation, route }) {
                         fontSize={9} fill="#fff" textAnchor="middle" fontWeight="bold">
                         {symbol}
                       </SvgText>
+                      {noResp[f] && (
+                        <Path
+                          d={`M${toX(CHART_FREQS.indexOf(f))},${toY(thresholds[f])+8} L${toX(CHART_FREQS.indexOf(f))},${toY(thresholds[f])+19} M${toX(CHART_FREQS.indexOf(f))-4},${toY(thresholds[f])+14} L${toX(CHART_FREQS.indexOf(f))},${toY(thresholds[f])+19} L${toX(CHART_FREQS.indexOf(f))+4},${toY(thresholds[f])+14}`}
+                          stroke={color} strokeWidth={2} fill="none"
+                        />
+                      )}
                     </React.Fragment>
                   ))}
                   {/* Axes */}
@@ -531,7 +546,10 @@ export default function TestScreen({ navigation, route }) {
                     backgroundColor: color,
                   }]} />
                 </View>
-                <Text style={[styles.tableDB, {color}]}>{thresholds[f]} dB</Text>
+                <Text style={[styles.tableDB, {color}]}>
+                  {noResp[f] ? `≥${thresholds[f]} dB` : `${thresholds[f]} dB`}
+                  {noResp[f] ? `\n${t.noResponse}` : ''}
+                </Text>
                 <TouchableOpacity
                   style={[styles.retestBtn, {borderColor: colors.border}]}
                   onPress={() => {
@@ -540,6 +558,10 @@ export default function TestScreen({ navigation, route }) {
                     delete newT[f];
                     threshRef.current = newT;
                     setThresholds(newT);
+                    const newNR = { ...noRespRef.current };
+                    delete newNR[f];
+                    noRespRef.current = newNR;
+                    setNoResp(newNR);
                     setDiagnosis(null);
                     setBoneNeeded(false);
                     const idx = FREQS.indexOf(f);
@@ -551,6 +573,9 @@ export default function TestScreen({ navigation, route }) {
                 </TouchableOpacity>
               </View>
             ) : null)}
+            {Object.keys(noResp).length > 0 && (
+              <Text style={[styles.disclaimer, textStyle, {marginTop: 8}]}>↓ {t.noResponseNote}</Text>
+            )}
           </View>
 
           {/* Bone test recommendation */}

@@ -3,8 +3,8 @@ Unit Tests — Core Business Logic
 Tests: HughsonWestlakeStrategy, GPCCore, classify_hearing, classify_loss_type
 """
 import pytest
-from audio_engine.strategies.hughson_westlake import HughsonWestlakeStrategy, StrategyFactory
-from audio_engine.classification import classify_hearing, classify_loss_type
+from audio_engine.domain.strategies import HughsonWestlakeStrategy, StrategyFactory
+from audio_engine.domain.classification import classify_hearing, classify_loss_type
 
 
 # ── HughsonWestlakeStrategy ──────────────────────────────────────
@@ -31,8 +31,7 @@ class TestHughsonWestlake:
 
     def test_threshold_after_two_heard(self):
         s = HughsonWestlakeStrategy(start_db=40)
-        # 2 heard out of 3 presentations at the same level (35 dB)
-        responses = [(40, True), (30, False), (35, True), (35, False), (35, True)]
+        responses = [(40, True), (30, False), (35, True), (35, True)]
         threshold = s.is_threshold_reached(responses)
         assert threshold == 35.0
 

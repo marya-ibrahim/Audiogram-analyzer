@@ -1,0 +1,9 @@
+# أسرار وبيانات محلية — لا تُرفع إلى GitHub
+.env
+db.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+staticfiles/
